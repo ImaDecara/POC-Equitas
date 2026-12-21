@@ -91,15 +91,14 @@ export class TestDataFactory {
     steps.VALIDATE_DEBT_FILE.Fallback = steps.READ_DEBT_FILE; // C -> B
     steps.INSERT_DEBTS.Fallback = steps.READ_DEBT_FILE; // E -> B
 
-    // Every element has a client configuration. Non-final nodes can therefore
-    // start the generic engine, while final steps keep their own overrides.
+    // One ClientElementConfig for EACH of the ten existing steps.
+    // DefaultConfig belongs to Element; client JSON only contains overrides.
     const overrides: Record<string, Record<string, unknown>> = {
       OPEN_FILE_SOURCE: { timeoutMs: 60000 },
       READ_DEBT_FILE: { pageSize: 250 },
       MATCH_DEBTORS: { minConfidence: 0.95 },
     };
-    const configurableElements = [service, ...integrations, ...Object.values(steps)];
-    const configurations = configurableElements.map((element) => {
+    const configurations = Object.values(steps).map((element) => {
       const cfg = new ClientElementConfig();
       cfg.Client = client; cfg.Element = element;
       cfg.Config = JSON.stringify(overrides[element.Code] ?? {});
@@ -152,7 +151,7 @@ export class TestDataFactory {
       await em.flush();
     }
 
-    // Exactly one configuration per client and persisted element.
+    // Exactly one per client and STEP.
     em.persist(configurations);
     await em.flush();
 
@@ -210,7 +209,7 @@ export class TestDataFactory {
     }
     R.section('PERSISTED WORKFLOW HIERARCHY (BACKWARD FALLBACK REFERENCES)');
     R.table(treeRows);
-    R.success('Workflow tree and one configuration per element persisted');
+    R.success('Workflow tree and one configuration per step persisted');
     return { client, service, integrations, steps, statuses, configurations };
   }
 }
