@@ -9,9 +9,6 @@ import { LogStatus } from '../model/logStatus';
 import { Log } from '../model/log';
 import { TestDataFactory, type TestData } from '../testing/TestDataFactory';
 import { ExecutionSimulator } from '../testing/ExecutionSimulator';
-import { ExecutionEngine } from '../execution/ExecutionEngine';
-import { SimulatedExecutor } from '../execution/SimulatedExecutor';
-import type { ExecutionRequest } from '../execution/contracts';
 
 export const entityNames = [
   'Client', 'ElementType', 'Element',
@@ -127,11 +124,6 @@ export async function runCase(caseId: number) {
   return ExecutionSimulator.runOne(em, await loadTestData(em), caseId);
 }
 
-/** Starts the generic hierarchy engine with the first-stage simulated provider. */
-export async function runExecution(request: ExecutionRequest) {
-  return new ExecutionEngine(new SimulatedExecutor()).run(request);
-}
-
 /** Presenta columnas de las entidades sin exponer objetos ORM completos. */
 export async function listEntity(name: EntityName) {
   const orm = await getOrm();
@@ -142,7 +134,7 @@ export async function listEntity(name: EntityName) {
     Element: ['Parent', 'Fallback', 'Type'],
     ClientElementConfig: ['Client', 'Element'],
     LogStatus: [],
-    Log: ['Element', 'Element.Type', 'Status'],
+    Log: ['Element', 'Status'],
   };
 
   const rows: any[] = await em.find(models[name] as any, {}, {
@@ -178,11 +170,11 @@ export async function listEntity(name: EntityName) {
       case 'Element':
         return { Name: row.Name, Code: row.Code, Type: label(row.Type), Parent: label(row.Parent), Order: row.ExecutionOrder ?? '-', Fallback: label(row.Fallback), 'Max Before Fallback': row.MaxAttempsBeforeFallback, 'Max Before Failure': row.MaxAttempsBeforeFailure, 'Default Config': configText(row.DefaultConfig), Id: row.Id };
       case 'ClientElementConfig':
-        return { Client: label(row.Client), Element: label(row.Element), Configuration: row.Config || '{}', Id: row.Id };
+        return { Client: label(row.Client), Element: label(row.Element), Configuration: configText(row.Config), Id: row.Id };
       case 'LogStatus':
         return { Name: row.Name, Code: row.Code, Description: row.Description ?? '-', Enabled: row.Enabled, Id: row.Id };
       case 'Log':
-        return { Id: String(row.Id), StartedAt: date(row.StartedAt), FinishedAt: date(row.FinishedAt), Status: label(row.Status), Element: label(row.Element), 'Element Type': label(row.Element?.Type), Value: row.Value ?? '-' };
+        return { Id: String(row.Id), StartedAt: date(row.StartedAt), FinishedAt: date(row.FinishedAt), Status: label(row.Status), Element: label(row.Element), Value: row.Value ?? '-' };
     }
   });
 }
